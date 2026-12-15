@@ -5,10 +5,8 @@
 """
 import argparse
 
-import pandas as pd
-
 from src import analysis
-from src.config import END, OUT, RAW, START
+from src.config import DAILY_START, END, EVENTS, OUT, RAW, START
 
 REGRESSORS = ["dse", "ddepth", "dturn", "post_split", "bb"]
 
@@ -18,19 +16,22 @@ def describe(db):
     day = trading_days(db, START, END)[0]
     for table in (f"ctm_{day}", f"complete_nbbo_{day}"):
         print(db.describe_table("taqmsec", table))
-    print(db.describe_table("crsp", "dsf"))
+    print(db.describe_table("crsp", "dsf_v2"))
 
 
 def download(db):
-    from src.wrds_data import crsp_shares, download_bars, trading_days
-    download_bars(db, trading_days(db, START, END))
-    crsp_shares(db, START, END)
+    from src import wrds_data as wd
+    RAW.mkdir(parents=True, exist_ok=True)
+    wd.crsp_daily(db, DAILY_START, END).to_parquet(RAW / "crsp_daily.parquet")
+    wd.iid(db, DAILY_START, END).to_parquet(RAW / "iid.parquet")
+    wd.compustat_buybacks(db).to_parquet(RAW / "compustat_buybacks.parquet")
+    days = wd.trading_days(db, EVENTS["c_listing"], END)
+    wd.download_bars(db, wd.sample_days(days))
 
 
 def analyse():
     bars = analysis.load_bars()
-    shares = pd.read_parquet(RAW / "crsp_shares.parquet")
-    daily = analysis.build_daily(bars, shares, analysis.load_buybacks())
+    daily = analysis.build_daily(bars, analysis.load_shares(), analysis.load_buybacks())
     X = [x for x in REGRESSORS if daily[x].notna().any()]
 
     OUT.mkdir(exist_ok=True)

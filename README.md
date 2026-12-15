@@ -6,7 +6,11 @@ GOOGL (Class A) and GOOG (Class C) have identical cash flows and differ only in 
 
 ## Data
 
-NYSE TAQ (trades and NBBO quotes) and CRSP via WRDS, May 2015 to Dec 2025. Monthly share repurchases by class are hand-collected from Alphabet's 10-Q and 10-K filings into `data/buybacks.csv`.
+From WRDS, Jan 2007 to Dec 2025: CRSP daily stock file, WRDS Intraday Indicators (daily spreads, depth, price impact and signed volume from millisecond TAQ) and Compustat quarterly repurchases, for Alphabet and five other dual-class pairs (News Corp / 21st Century Fox, News Corp, Fox, Under Armour, Lennar). Before April 2014 Alphabet has only Class A, traded as GOOG. PERMNOs and TAQ symbols are in `src/config.py`.
+
+NYSE TAQ trades and NBBO quotes for GOOGL and GOOG are reduced to 5-minute bars on WRDS for every fifth trading day from April 2014 and for all days within ten trading days of each event date.
+
+Monthly share repurchases by class are hand-collected from Alphabet's 10-Q and 10-K filings into `data/buybacks.csv` (pre-split shares and prices before July 2022). WRDS data stay in `data/raw/`, which is not tracked.
 
 ## Usage
 
@@ -18,4 +22,4 @@ python run.py analyse
 python -m pytest
 ```
 
-`download` stores one file of 5-minute bars per day in `data/raw/`. `analyse` writes the daily panel, regression output and figures to `output/`.
+`download` stores the daily files and one file of 5-minute bars per sampled day in `data/raw/`. It takes several hours from a laptop; running it on the WRDS JupyterHub is faster. `analyse` writes the daily panel, regression output and figures to `output/`.
