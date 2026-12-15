@@ -61,7 +61,7 @@ def download_bars(db, days):
 
 def trading_days(db, start, end):
     tables = db.list_tables("taqmsec")
-    days = sorted(t[4:] for t in tables if t.startswith("ctm_") and t[4:].isdigit())
+    days = sorted(t[4:] for t in tables if t.startswith("ctm_") and len(t) == 12 and t[4:].isdigit())
     return [d for d in days if start.replace("-", "") <= d <= end.replace("-", "")]
 
 
