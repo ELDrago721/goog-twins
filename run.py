@@ -1,51 +1,58 @@
-"""Pipeline entry point.
-    python run.py describe --user <wrds_user>   # check TAQ/CRSP column names once
-    python run.py download --user <wrds_user>   # TAQ -> 5-min bars (cached), CRSP shares
-    python run.py analyse                       # daily panel, regressions, figures -> output/
+"""Usage:
+    python run.py describe --user <wrds_user>
+    python run.py download --user <wrds_user>
+    python run.py analyse
 """
 import argparse
+
 import pandas as pd
-from src import analysis as AN
-from src.config import START, END, RAW, OUT
 
-X_MAIN = ["dse", "ddepth", "dturn", "post_split", "bb"]   # see docs/theory.md, eq. (R)
+from src import analysis
+from src.config import END, OUT, RAW, START
+
+REGRESSORS = ["dse", "ddepth", "dturn", "post_split", "bb"]
 
 
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("step", choices=["describe", "download", "analyse"])
-    p.add_argument("--user")
-    a = p.parse_args()
+def describe(db):
+    from src.wrds_data import trading_days
+    day = trading_days(db, START, END)[0]
+    for table in (f"ctm_{day}", f"complete_nbbo_{day}"):
+        print(db.describe_table("taqmsec", table))
+    print(db.describe_table("crsp", "dsf"))
 
-    if a.step in ("describe", "download"):
-        from src import wrds_data as W
-        db = W.connect(a.user)
-        if a.step == "describe":
-            day = W.trading_days(db, START, START[:8] + "28")[0]
-            for t in (f"ctm_{day}", f"complete_nbbo_{day}"):
-                print(t, db.describe_table("taqmsec", t), sep="\n")
-            print(db.describe_table("crsp", "dsf"))
-        else:
-            W.download_bars(db, W.trading_days(db, START, END))
-            W.crsp_shares(db, START, END)
-        return
 
-    bars = AN.load_bars()
+def download(db):
+    from src.wrds_data import crsp_shares, download_bars, trading_days
+    download_bars(db, trading_days(db, START, END))
+    crsp_shares(db, START, END)
+
+
+def analyse():
+    bars = analysis.load_bars()
     shares = pd.read_parquet(RAW / "crsp_shares.parquet")
-    buybacks = AN.load_buybacks()
-    daily = AN.build_daily(bars, shares, buybacks)
+    daily = analysis.build_daily(bars, shares, analysis.load_buybacks())
+    X = [x for x in REGRESSORS if daily[x].notna().any()]
+
     OUT.mkdir(exist_ok=True)
     daily.to_csv(OUT / "daily.csv")
-    X = [x for x in X_MAIN if daily[x].notna().any()]
     with open(OUT / "results.txt", "w") as f:
-        for name, diff in (("levels", False), ("first differences", True)):
-            f.write(f"\n=== {name} ===\n{AN.regress(daily, 'g', X, diff=diff).summary()}\n")
-        for sym, res in AN.lead_lag(bars).items():
-            f.write(f"\n=== lead-lag: {sym} returns on lagged returns ===\n{res.summary()}\n")
-    AN.plot_gap(daily)
-    AN.plot_intraday(bars)
-    print(f"done -> {OUT}")
+        f.write(f"Levels\n{analysis.regress(daily, 'g', X).summary()}\n\n")
+        f.write(f"First differences\n{analysis.regress(daily, 'g', X, diff=True).summary()}\n\n")
+        for sym, res in analysis.lead_lag(bars).items():
+            f.write(f"Lead-lag, {sym}\n{res.summary()}\n\n")
+    analysis.plot_gap(daily)
+    analysis.plot_intraday(bars)
 
 
 if __name__ == "__main__":
-    main()
+    p = argparse.ArgumentParser()
+    p.add_argument("step", choices=["describe", "download", "analyse"])
+    p.add_argument("--user")
+    args = p.parse_args()
+
+    if args.step == "analyse":
+        analyse()
+    else:
+        from src.wrds_data import connect
+        db = connect(args.user)
+        describe(db) if args.step == "describe" else download(db)
