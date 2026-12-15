@@ -1,0 +1,6 @@
+# Monthly share repurchases by class, hand-collected from Alphabet 10-Q / 10-K,
+# Part II Item 5 / Item 2 table "Issuer Purchases of Equity Securities" (one row per month).
+# shares_*: number of shares as reported in that filing; avgpx_*: average price paid per share.
+# Shares x price is split-invariant, so mixing pre- and post-split filings is fine.
+# Use 0 for a class with no purchases that month. Before 2021-07 Class A should be 0.
+month,shares_a,avgpx_a,shares_c,avgpx_c
