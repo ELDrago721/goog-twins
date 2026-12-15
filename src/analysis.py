@@ -5,7 +5,7 @@ import pandas as pd
 import statsmodels.api as sm
 
 from . import measures
-from .config import A, C, ADJ_RATIO, EVENTS, OUT, RAW, SKIP_FIRST
+from .config import A, C, ADJ_RATIO, EVENTS, OUT, PAIRS, RAW, SKIP_FIRST
 
 
 def load_bars():
@@ -22,6 +22,14 @@ def prep_bars(bars):
     bars["bar"] = by_day.cumcount()
     bars["dm"] = by_day["m"].transform(lambda m: np.log(m).diff())
     return bars[bars.bar >= SKIP_FIRST]
+
+
+def load_shares():
+    """Daily shares outstanding per class, from CRSP."""
+    a, c = PAIRS["alphabet"]
+    d = pd.read_parquet(RAW / "crsp_daily.parquet").query("permno in (@a, @c)")
+    return pd.DataFrame({"date": d.date, "sym": d.permno.map({a: A, c: C}),
+                         "shrout": d.shrout * 1000})
 
 
 def load_buybacks():
