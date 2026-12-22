@@ -33,6 +33,62 @@ where $\Delta x = x^A - x^C$. Expected signs: $\beta_s < 0$, $\beta_D > 0$, $\be
 - `post_split` starts on 18 Jul 2022. A one-cent tick is 20 times larger relative to the price after the split.
 - Standard errors are Newey–West. Because $g_t$ is persistent, the model is also estimated in first differences.
 
+## Panel of five pairs
+
+Pairs $i$: Alphabet (GOOGL/GOOG), Fox (FOX/FOXA), News Corp (NWS/NWSA), Under Armour (UAA/UA) and Zillow (ZG/Z). The ratio is always voting over non-voting. Sample: Jan 2023 to Nov 2026. One observation is a pair in a 5-minute interval $\tau$:
+
+$$g_{i\tau} = \beta_1\,\Delta s_{i\tau} + \beta_2\,\Delta\ln(1/\lambda)_{i,d(\tau)} + \text{fixed effects} + \varepsilon_{i\tau}$$
+
+$\Delta s$ is the difference in mean quoted spread within the interval. $\lambda$ is estimated once per class and day $d$, so depth takes its daily value.
+
+| Specification | Data | Fixed effects | Errors clustered by |
+|---|---|---|---|
+| Main | 5-min | pair, interval | day |
+| Pair-month | 5-min | pair × month, interval | day |
+| Spread only | 5-min | pair, interval | day |
+| Lagged liquidity | 5-min | pair, interval | day |
+| Effective spread | 5-min | pair, interval | day |
+| Pair-month clustering | 5-min | pair, interval | pair × month |
+| Daily | daily means | pair, day | day |
+
+Pair effects absorb each pair's average vote value. Interval effects absorb shocks that move all gaps at the same time. Pair × month effects also absorb anything that changes slowly within a pair, including monthly buybacks, so buybacks are not a regressor in the panel. Clustering by pair × month allows for the persistence of the gap and of $\lambda$ across days.
+
+There are about 75,000 intervals, too many for dummy variables. Both sets of effects are removed by alternating within-transformations (subtract group means for one set, then the other, until nothing changes), and OLS is run on the demeaned data. By the Frisch–Waugh–Lovell theorem this gives the same $\beta$ as the regression with dummies. A test checks this on a small sample.
+
+**Depth.** The proposal used the difference in $1/\lambda$. We use the log ratio $\ln(1/\lambda^V) - \ln(1/\lambda^N)$ instead, because $1/\lambda$ is in dollars per unit of return and scales with firm size, so level differences are not comparable across pairs. The log ratio is a percentage difference. Days on which $\lambda \le 0$ for either class have no defined depth and drop out of the depth regressions. `run.py panel` reports how many days this costs per pair, and the spread-only version uses the full sample.
+
+**Sample rules.**
+
+1. On the eight early-close days (3 Jul and the day after Thanksgiving in 2023–2025, and 24 Dec in 2024–2025) the market closes at 13:00. Bars after 13:05 contain only stale quotes and after-hours trades, so they are dropped. The rest of each of these days is kept.
+2. The true $\lambda$ is positive. The daily estimate comes from about 77 noisy bars, and for very liquid shares it can fall below zero. Days with $\hat\lambda \le 0$ for either class are dropped from the depth regressions only. The spread-only version keeps them.
+
+Because these are mostly days with a low true $\lambda$, the remaining days overstate the average $\lambda$, and this can bias $\beta_2$.
+
+| Pair | Days | Dropped for $\hat\lambda \le 0$ |
+|---|---|---|
+| Alphabet | 970 | 233 |
+| Fox | 970 | 160 |
+| News Corp | 970 | 89 |
+| Under Armour | 970 | 36 |
+| Zillow | 970 | 187 |
+
+**Checks added after seeing the first results** (22 Dec 2026, not in the original plan; `POST_HOC_SPECS` and `leave_one_out` in `src/panel.py`):
+
+- The spread measured in ticks instead of relative to the price. When the spread is one tick, the relative spread falls mechanically as the price rises.
+  The tick difference rarely moves for some pairs, so the check has little power there:
+
+  | Pair | Bars with equal spreads in ticks | SD within pair-month (ticks) |
+  |---|---|---|
+  | Alphabet | 70% | 0.57 |
+  | Fox | 58% | 1.37 |
+  | News Corp | 71% | 0.83 |
+  | Under Armour | 100% | 0.05 |
+  | Zillow | 7% | 1.78 |
+
+  Under Armour has a one-tick spread in both classes almost all the time. All of its relative-spread difference therefore comes from the price gap. With one tick δ in both classes, s_v − s_n ≈ −(δ/m)·g.
+- The main and pair-month versions with one pair left out at a time.
+- The pair-month version with errors clustered by pair × month.
+
 Price discovery is tested with a lead–lag regression of each class's 5-minute return on lags of both.
 
 ## Sample and events
