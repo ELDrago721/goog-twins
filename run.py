@@ -45,14 +45,33 @@ def analyse():
     analysis.plot_intraday(bars)
 
 
+def panel():
+    import pandas as pd
+    from src import panel as pn, report
+    bars = pn.load_bars()
+    daily = pn.daily_panel(bars)
+    bp = pn.bar_panel(bars, daily)
+    res = pn.results(bp, daily)
+    post_hoc = pd.concat([pn.results(bp, daily, pn.POST_HOC_SPECS), pn.leave_one_out(bp)])
+    OUT.mkdir(exist_ok=True)
+    daily.to_csv(OUT / "panel_daily.csv", index=False)
+    res.to_csv(OUT / "panel_results.csv", index=False)
+    post_hoc.to_csv(OUT / "panel_results_post_hoc.csv", index=False)
+    report.write(res, post_hoc, daily)
+    for table in (pn.lambda_losses(daily), res, post_hoc):
+        print(table.round(4).to_string(), end="\n\n")
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("step", choices=["describe", "download", "analyse"])
+    p.add_argument("step", choices=["describe", "download", "analyse", "panel"])
     p.add_argument("--user")
     args = p.parse_args()
 
     if args.step == "analyse":
         analyse()
+    elif args.step == "panel":
+        panel()
     else:
         from src.wrds_data import connect
         db = connect(args.user)

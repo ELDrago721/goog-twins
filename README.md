@@ -19,7 +19,8 @@ pip install -r requirements.txt
 python run.py describe --user <wrds_user>
 python run.py download --user <wrds_user>
 python run.py analyse
+python run.py panel
 python -m pytest
 ```
 
-`download` stores the daily files and one file of 5-minute bars per sampled day in `data/raw/`. It takes several hours from a laptop; running it on the WRDS JupyterHub is faster. `analyse` writes the daily panel, regression output and figures to `output/`.
+`download` stores the daily files and one file of 5-minute bars per sampled day in `data/raw/`. It takes several hours from a laptop; running it on the WRDS JupyterHub is faster. `analyse` writes the Alphabet regressions and figures to `output/`. `panel` reads the five-pair bars from `data/raw/bars_all/` and writes the panel and its fixed-effects regressions. The report tables and the figure of the five gaps go to [results/](results/).
