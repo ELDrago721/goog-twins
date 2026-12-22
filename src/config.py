@@ -16,7 +16,26 @@ PAIRS = {
     "fox": (18421, 18420),  # B / A
     "underarmour": (90979, 15980),  # A / C
     "lennar": (89731, 52708),  # B / A
+    "zillow": (12927, 15546),  # A (ZG) / C (Z)
 }
+
+# pairs with 5-minute bars
+INTRADAY = ["alphabet", "fox", "newscorp", "underarmour", "zillow"]
+
+# TAQ symbols in the bars (root + suffix) of each intraday pair: (voting, non-voting)
+TWINS = {
+    "alphabet": ("GOOGL", "GOOG"),
+    "fox": ("FOX", "FOXA"),
+    "newscorp": ("NWS", "NWSA"),
+    "underarmour": ("UAA", "UA"),
+    "zillow": ("ZG", "Z"),
+}
+BARS_START, BARS_END = "2023-01-01", "2026-12-31"
+
+# early closes at 13:00 in the bar sample; later bars are dropped
+HALF_DAYS = ["2023-07-03", "2023-11-24", "2024-07-03", "2024-11-29", "2024-12-24",
+             "2025-07-03", "2025-11-28", "2025-12-24"]
+HALF_DAY_LAST_BAR = "13:05"
 
 # TAQ symbol of each PERMNO over time: permno, sym_root, sym_suffix, first day, last day
 TAQ_SYMS = [
@@ -38,6 +57,9 @@ TAQ_SYMS = [
     (15980, "UA", None, "2016-12-07", None),
     (52708, "LEN", None, "2007-01-01", None),
     (89731, "LEN", "B", "2007-01-01", None),
+    (12927, "Z", None, "2011-07-20", "2015-08-14"),
+    (12927, "ZG", None, "2015-08-17", None),
+    (15546, "Z", None, "2015-08-17", None),
 ]
 
 EVENTS = {

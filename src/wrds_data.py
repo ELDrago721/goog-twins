@@ -4,7 +4,7 @@ import bisect
 import pandas as pd
 
 from . import measures
-from .config import A, C, BAR, CLOSE, DAILY_START, EVENTS, OPEN, PAIRS, RAW, TAQ_SYMS
+from .config import BAR, CLOSE, DAILY_START, EVENTS, INTRADAY, OPEN, PAIRS, RAW, TAQ_SYMS
 
 
 def connect(user):
@@ -12,11 +12,23 @@ def connect(user):
     return wrds.Connection(wrds_username=user)
 
 
+def taq_syms(day):
+    """(root, suffix) of the intraday pairs' shares listed on day (YYYYMMDD)."""
+    ps = {p for name in INTRADAY for p in PAIRS[name]}
+    d = f"{day[:4]}-{day[4:6]}-{day[6:]}"
+    return sorted({(root, sfx) for p, root, sfx, first, last in TAQ_SYMS
+                   if p in ps and first <= d and (last is None or d <= last)}, key=str)
+
+
 def _taq_query(table, cols, day, where=""):
-    # TAQ stores GOOGL as root GOOG with suffix L
-    return (f"select case when sym_suffix = 'L' then '{A}' else '{C}' end as sym, {cols} "
+    # TAQ splits tickers into root and suffix, e.g. GOOGL is root GOOG with suffix L
+    syms = taq_syms(day)
+    roots = sorted({r for r, _ in syms})
+    match = " or ".join(f"(sym_root = '{r}' and " + ("sym_suffix is null)" if s is None else f"sym_suffix = '{s}')")
+                        for r, s in syms)
+    return (f"select sym_root || coalesce(sym_suffix, '') as sym, {cols} "
             f"from taqmsec.{table}_{day} "
-            f"where sym_root = 'GOOG' and (sym_suffix is null or sym_suffix = 'L') "
+            f"where sym_root in {_in(roots)} and ({match}) "
             f"and time_m between '{OPEN}' and '{CLOSE}' {where}")
 
 
@@ -50,8 +62,8 @@ def day_bars(db, day):
     return bars.drop(columns="se_dv").assign(date=pd.Timestamp(day))
 
 
-def download_bars(db, days):
-    out = RAW / "bars"
+def download_bars(db, days, folder="bars"):
+    out = RAW / folder
     out.mkdir(parents=True, exist_ok=True)
     for day in days:
         f = out / f"{day}.parquet"
