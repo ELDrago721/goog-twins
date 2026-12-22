@@ -8,7 +8,7 @@ GOOGL (Class A) and GOOG (Class C) have identical cash flows and differ only in 
 
 From WRDS, Jan 2007 to Dec 2025: CRSP daily stock file, WRDS Intraday Indicators (daily spreads, depth, price impact and signed volume from millisecond TAQ) and Compustat quarterly repurchases, for Alphabet and five other dual-class pairs (News Corp / 21st Century Fox, News Corp, Fox, Under Armour, Lennar). Before April 2014 Alphabet has only Class A, traded as GOOG. PERMNOs and TAQ symbols are in `src/config.py`.
 
-NYSE TAQ trades and NBBO quotes for GOOGL and GOOG are reduced to 5-minute bars on WRDS for every fifth trading day from April 2014 and for all days within ten trading days of each event date.
+NYSE TAQ trades and NBBO quotes for GOOGL and GOOG are reduced to 5-minute bars on WRDS for every fifth trading day from April 2014 and for all days within ten trading days of each event date. The five-pair panel uses 5-minute bars for all ten shares on every trading day from 3 January 2023 to 16 November 2026 (970 days).
 
 Monthly share repurchases by class are hand-collected from Alphabet's 10-Q and 10-K filings into `data/buybacks.csv` (pre-split shares and prices before July 2022). WRDS data stay in `data/raw/`, which is not tracked.
 
