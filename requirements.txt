@@ -4,4 +4,3 @@ pandas>=2.2
 pyarrow
 pytest
 statsmodels
-wrds

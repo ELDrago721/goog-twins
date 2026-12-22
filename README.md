@@ -16,6 +16,7 @@ Monthly share repurchases by class are hand-collected from Alphabet's 10-Q and 1
 
 ```
 pip install -r requirements.txt
+pip install wrds        # only for describe and download
 python run.py describe --user <wrds_user>
 python run.py download --user <wrds_user>
 python run.py analyse
